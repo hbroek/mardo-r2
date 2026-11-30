@@ -191,6 +191,7 @@ const homed = await (await f("/feed.xml")).text();
 assert.match(homed, /<channel>\s*<title>My Blog<\/title>/);
 assert.match(homed, /<description>About me\.<\/description>/);
 assert.doesNotMatch(homed, /<guid[^>]*>http:\/\/localhost\/home</); // not an item
+assert.doesNotMatch(await (await f("/.well-known/toc.opml")).text(), /\/home"/); // nor in the contents
 
 // 22. simple markdown in descriptions becomes HTML (escaped once more for XML)
 const unxml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");

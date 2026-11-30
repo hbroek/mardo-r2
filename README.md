@@ -80,7 +80,7 @@ publish: true
 
 - The front matter must start on the first line, and `publish:` must not be indented.
 - Only reading that page is public. Editing and deleting still need the token.
-- Folder indexes stay private. Published pages are listed publicly in the [RSS feed](#rss-feed) and in `/.well-known/toc.opml`, which gives readers Mardo's previous and next arrows in Bonbon mode. Private pages are in neither, so they have no arrows. They do not make linked pages or files public.
+- Folder indexes stay private. Published pages are listed publicly in the [RSS feed](#rss-feed) and in `/.well-known/toc.opml`, which gives readers Mardo's previous and next arrows in Bonbon mode. Private pages are in neither, so they have no arrows; `/home` is left out of both too. They do not make linked pages or files public.
 - Remove the line or set `publish: false` to make the page private again.
 - Without credentials, the response says the page is read-only (`Allow: GET, HEAD, OPTIONS`).
 
@@ -124,7 +124,7 @@ Words typed in Mardo's address bar while you are on the site also search your no
 | description | `description:`, else the first paragraph, cut at 300 visible characters |
 
 - The front matter of a published `/home` can also set `language:` (default `en-us`), `copyright:`, `image:`, `bluesky:`, `mastodon:`, `twitter:` and `blogroll:`.
-- A `/home` page with `publish: true` describes the feed: its title (`title:` or first heading) and description (`description:` or first paragraph) become the channel's (the description as plain text, with links reduced to their text), and the channel links to it. It is not listed as an item.
+- A `/home` page with `publish: true` describes the feed: its title (`title:` or first heading) and description (`description:` or first paragraph) become the channel's (the description as plain text, with links reduced to their text), and the channel links to it. It is not listed as an item, or in `toc.opml`.
 - Without a published `/home`, the channel is named by `REALM` and links to the feed itself. The feed always includes `<atom:link rel="self">`.
 - Each item also has `<source:markdown>` (namespace `https://source.scripting.com/`) with the whole page as stored, **including all front matter**, so that readers such as Mardo can expand `{{page.key}}` macros. Don't put private notes in the front matter of a published page.
 - Item descriptions turn links, images, `**bold**`, `*italics*` and inline code into HTML. Other markdown appears as typed.

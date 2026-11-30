@@ -545,8 +545,9 @@ async function buildFeed(env, requestUrl) {
   }
   pages.sort((a, b) => b.date - a.date);
 
-  const items = pages
-    .filter((p) => p.key !== "home.md") // /home describes the channel; it isn't an item
+  // /home describes the channel, so it is neither an item nor in the table of contents.
+  const entries = pages.filter((p) => p.key !== "home.md");
+  const items = entries
     .slice(0, FEED_ITEMS)
     .map(
       (p) => `    <item>
@@ -577,7 +578,7 @@ ${p.title ? `      <title>${xmlEscape(p.title)}</title>\n` : ""}      <descripti
   const about_ = (name_) => (published ? field(homeText, name_) : null);
   const built = new Date().toUTCString();
   const extras = [
-    items && `<pubDate>${pages.find((p) => p.key !== "home.md").date.toUTCString()}</pubDate>`,
+    items && `<pubDate>${entries[0].date.toUTCString()}</pubDate>`,
     `<lastBuildDate>${built}</lastBuildDate>`,
     `<language>${xmlEscape(about_("language") || "en-us")}</language>`,
     about_("copyright") && `<copyright>${xmlEscape(about_("copyright"))}</copyright>`,
@@ -607,7 +608,7 @@ ${p.title ? `      <title>${xmlEscape(p.title)}</title>\n` : ""}      <descripti
 ${extras.filter(Boolean).map((line) => `    ${line}\n`).join("")}${items}  </channel>
 </rss>
 `;
-  return { feed: xml, toc: tocOpml(env, url, pages) };
+  return { feed: xml, toc: tocOpml(env, url, entries) };
 }
 
 // When a page counts as published: pubDate, else date (when it was created), else its last save.
