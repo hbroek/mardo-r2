@@ -533,7 +533,7 @@ async function buildFeed(env, requestUrl) {
       pages.push({
         key: o.key,
         path,
-        title: pageTitle(body) || path.slice(1),
+        title: expandMacros(pageTitle(body) || "", body), // optional, as in RSS 2.0
         link: new URL(encodePath(path), url).toString(),
         date: publishedDate(body, o.uploaded),
         summary: summaryHtml(body, new URL(encodePath(path), url)),
@@ -550,11 +550,10 @@ async function buildFeed(env, requestUrl) {
     .slice(0, FEED_ITEMS)
     .map(
       (p) => `    <item>
-      <title>${xmlEscape(p.title)}</title>
-      <link>${xmlEscape(p.link)}</link>
-      <guid isPermaLink="true">${xmlEscape(p.link)}</guid>
+${p.title ? `      <title>${xmlEscape(p.title)}</title>\n` : ""}      <description>${xmlEscape(p.summary)}</description>
       <pubDate>${p.date.toUTCString()}</pubDate>
-      <description>${xmlEscape(p.summary)}</description>
+      <link>${xmlEscape(p.link)}</link>
+      <guid>${xmlEscape(p.link)}</guid>
       <source:markdown>${xmlEscape(p.markdown)}</source:markdown>
     </item>
 `,
@@ -574,14 +573,38 @@ async function buildFeed(env, requestUrl) {
   const about =
     (published && summaryHtml(homeText, new URL("/home", url)).replace(/<[^>]*>/g, "")) ||
     xmlEscape(`Published pages from ${name}`);
+  // More about the channel, from the published /home page's front matter.
+  const about_ = (name_) => (published ? field(homeText, name_) : null);
+  const built = new Date().toUTCString();
+  const extras = [
+    items && `<pubDate>${pages.find((p) => p.key !== "home.md").date.toUTCString()}</pubDate>`,
+    `<lastBuildDate>${built}</lastBuildDate>`,
+    `<language>${xmlEscape(about_("language") || "en-us")}</language>`,
+    about_("copyright") && `<copyright>${xmlEscape(about_("copyright"))}</copyright>`,
+    `<generator>mardo-r2</generator>`,
+    `<docs>http://cyber.law.harvard.edu/rss/rss.html</docs>`,
+  ];
+  const image = about_("image") && safeUrl(about_("image"), new URL("/home", url), ["http:", "https:"]);
+  if (image) {
+    extras.push(
+      `<image><url>${xmlEscape(image)}</url><title>${xmlEscape(name)}</title><link>${xmlEscape(channelLink)}</link></image>`,
+    );
+  }
+  for (const service of ["bluesky", "mastodon", "twitter"]) {
+    if (about_(service)) extras.push(`<source:account service="${service}">${xmlEscape(about_(service))}</source:account>`);
+  }
+  extras.push(`<source:self>${xmlEscape(self)}</source:self>`);
+  const blogroll = about_("blogroll") && safeUrl(about_("blogroll"), url, ["http:", "https:"]);
+  if (blogroll) extras.push(`<source:blogroll>${xmlEscape(blogroll)}</source:blogroll>`);
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:source="http://source.scripting.com/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:source="https://source.scripting.com/">
   <channel>
     <title>${xmlEscape(name)}</title>
     <link>${xmlEscape(channelLink)}</link>
     <atom:link href="${xmlEscape(self)}" rel="self" type="application/rss+xml"/>
     <description>${about}</description>
-${items}  </channel>
+${extras.filter(Boolean).map((line) => `    ${line}\n`).join("")}${items}  </channel>
 </rss>
 `;
   return { feed: xml, toc: tocOpml(env, url, pages) };
@@ -621,6 +644,11 @@ function withoutFrontMatter(source) {
     .replace(/^\n+/, "");
 }
 
+// {{page.key}} becomes that front-matter value; unknown keys stay as written.
+function expandMacros(text, source) {
+  return text.replace(/\{\{\s*page\.([A-Za-z0-9_-]+)\s*\}\}/g, (all, key) => field(source, key) ?? all);
+}
+
 function pageTitle(source) {
   return field(source, "title") || source.match(/^#\s+(.+?)\s*$/m)?.[1] || null;
 }
@@ -628,8 +656,9 @@ function pageTitle(source) {
 // The first paragraph of the page, skipping front matter and headings.
 function excerpt(source) {
   const body = withoutFrontMatter(source);
-  const para = body.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !s.startsWith("#")) || "";
-  return para.replace(/\s+/g, " ");
+  // Heading lines are dropped first, so text directly under a heading still counts.
+  const para = body.replace(/^#{1,6}\s.*$/gm, "\n").split(/\n\s*\n/).map((s) => s.trim()).find(Boolean) || "";
+  return expandMacros(para.replace(/\s+/g, " "), source);
 }
 
 // HTML for a feed description: the description field, else the first paragraph cut short.

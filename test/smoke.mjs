@@ -168,7 +168,7 @@ assert.equal(r.status, 200);
 assert.match(r.headers.get("Content-Type"), /rss\+xml/);
 const rss = await r.text();
 assert.match(rss, /<rss version="2.0" xmlns:atom=/);
-assert.match(rss, /xmlns:source="http:\/\/source\.scripting\.com\/"/);
+assert.match(rss, /xmlns:source="https:\/\/source\.scripting\.com\/"/);
 assert.match(rss, /<source:markdown>---\ntitle: Old &amp; &lt;odd&gt;\npublish: true\ndate: 2020-01-02\n---\n\n# H\n/); // with front matter
 assert.match(rss, /<link>http:\/\/localhost\/feed\.xml<\/link>/); // no /home yet
 assert.match(rss, /<atom:link href="http:\/\/localhost\/feed\.xml" rel="self"/);
@@ -308,6 +308,28 @@ assert.match(await (await f("/feed.xml")).text(), /<pubDate>Fri, 13 Nov 2099 15:
 assert.equal((await f("/.well-known/toc.opml?x")).headers.get("X-Feed-Cache"), "HIT");
 await put("/toc/created", "unpublished now");
 assert.doesNotMatch(await (await f("/.well-known/toc.opml")).text(), /toc\/created/);
+
+// 29. channel details from /home, optional titles, text under a heading, macros
+await put("/home", "---\npublish: true\ncopyright: (c) me\nimage: /me.png\nmastodon: \"@me@example.social\"\nblogroll: javascript:alert\n---\nHi\n");
+await put("/rss/untitled", "---\npublish: true\npubDate: Fri, 13 Nov 2099 15:47:54 GMT\nwho: Sam\n---\nHello from {{page.who}} {{page.nope}}\n");
+await put("/rss/tight", "---\npublish: true\ntitle: Tight\npubDate: Thu, 12 Nov 2099 15:47:54 GMT\n---\n# {{page.title}}\nRight under the heading.\n");
+const full = await (await f("/feed.xml")).text();
+const itemFor = (path) => full.split("<item>").find((s) => s.includes(`${path}</link>`));
+assert.doesNotMatch(itemFor("/rss/untitled"), /<title>/);
+assert.match(itemFor("/rss/untitled"), /<description>Hello from Sam \{\{page\.nope\}\}<\/description>/);
+assert.match(itemFor("/rss/tight"), /<description>Right under the heading\.<\/description>/);
+const channelPart = full.split("<item>")[0];
+for (const expected of [
+  "<pubDate>Fri, 13 Nov 2099 15:47:54 GMT</pubDate>",
+  "<language>en-us</language>",
+  "<copyright>(c) me</copyright>",
+  "<generator>mardo-r2</generator>",
+  "<url>http://localhost/me.png</url>",
+  '<source:account service="mastodon">@me@example.social</source:account>',
+  "<source:self>http://localhost/feed.xml</source:self>",
+]) assert.ok(channelPart.includes(expected), expected);
+assert.match(channelPart, /<lastBuildDate>/);
+assert.doesNotMatch(channelPart, /blogroll|javascript/);
 
 await mf.dispose();
 console.log("All smoke tests passed");

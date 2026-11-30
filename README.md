@@ -119,13 +119,14 @@ Words typed in Mardo's address bar while you are on the site also search your no
 
 | Feed field | Taken from |
 |---|---|
-| title | `title:`, else the first `# heading`, else the path |
+| title | `title:`, else the first `# heading`. Left out if the page has neither |
 | date | `pubDate:` (such as `Fri, 13 Nov 2026 15:47:54 GMT`), else `date:` (the creation date, such as `2026-11-30`), else when the page was last saved |
 | description | `description:`, else the first paragraph, cut at 300 visible characters |
 
+- The front matter of a published `/home` can also set `language:` (default `en-us`), `copyright:`, `image:`, `bluesky:`, `mastodon:`, `twitter:` and `blogroll:`.
 - A `/home` page with `publish: true` describes the feed: its title (`title:` or first heading) and description (`description:` or first paragraph) become the channel's (the description as plain text, with links reduced to their text), and the channel links to it. It is not listed as an item.
 - Without a published `/home`, the channel is named by `REALM` and links to the feed itself. The feed always includes `<atom:link rel="self">`.
-- Each item also has `<source:markdown>` (namespace `http://source.scripting.com/`) with the whole page as stored, **including all front matter**, so that readers such as Mardo can expand `{{page.key}}` macros. Don't put private notes in the front matter of a published page.
+- Each item also has `<source:markdown>` (namespace `https://source.scripting.com/`) with the whole page as stored, **including all front matter**, so that readers such as Mardo can expand `{{page.key}}` macros. Don't put private notes in the front matter of a published page.
 - Item descriptions turn links, images, `**bold**`, `*italics*` and inline code into HTML. Other markdown appears as typed.
 - Links and images may use `http` or `https` (links also `mailto`). Images must be publicly reachable: this Worker does not host image files.
 - `toc.opml` uses the same dates to order pages. Set `date:` or `pubDate:` if you don't want an edit to move a page to the top; neither is added for you.
