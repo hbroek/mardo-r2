@@ -1,0 +1,26 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "mardo-r2",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-01",
+	"workers_dev": true,
+	"preview_urls": false,
+	// For your own domain, copy this file to wrangler.local.jsonc (ignored by git) and add:
+	// "routes": [{ "pattern": "docs.example.com", "custom_domain": true }],
+	"r2_buckets": [
+		{
+			"binding": "DOCS",
+			"bucket_name": "mardo-docs"
+		}
+	],
+	"vars": {
+		// Set to "true" to let anyone read (writes still need the token).
+		"PUBLIC_READ": "false",
+		// Optional: require this username for Basic auth (any username works if empty).
+		"AUTH_USER": "",
+		"REALM": "My documents",
+		// Address used for links in the public feed and toc.opml. Empty: the address of the request.
+		"PUBLIC_URL": ""
+	}
+	// AUTH_TOKEN is a secret:  npx wrangler secret put AUTH_TOKEN
+}
