@@ -7,7 +7,7 @@
 - **A web for Markdown.** Pages are stored and served as Markdown. The Worker adds no HTML, styles or scripts, so the reader controls how they look, and a link leads to something readable.
 - **No silo.** Your writing is plain `.md` files in your own storage, easy to bring in from other Markdown tools and to take out again. AI tools can read the same text.
 - **Write where you read.** Edit, create and delete pages from Mardo. A save that would overwrite a newer version is refused.
-- **Private until you say so.** One line, `publish: true`, makes one page public.
+- **Private until you say so.** One line, `published: true`, makes one page public.
 - **Writers' basics.** Links, simple styling, any length, and edits that show up in the feed.
 - **Small pieces, loosely joined.** Plain HTTP, RSS 2.0 with `source:markdown`, OPML, `bonbon.json` and a Markdown bookmark list. No format of its own to lock you in.
 - **Small enough to read.** One source file, no database, no runtime dependencies.
@@ -68,20 +68,21 @@ It is turned into a slug (`Shopping List` becomes `shopping-list`). If that name
 
 ## Publishing a page
 
-Add `publish: true` to a page's front matter to let anyone with its address read it without signing in:
+Add `published: true` to a page's front matter to let anyone with its address read it without signing in:
 
 ```markdown
 ---
 title: Shopping List
 slug: shopping
-publish: true
+published: true
 ---
 ```
 
-- The front matter must start on the first line, and `publish:` must not be indented.
+- The front matter must start on the first line, and `published:` must not be indented.
+- The earlier name, `publish:`, still works. If a page has both, `published:` decides.
 - Only reading that page is public. Editing and deleting still need the token.
 - Folder indexes stay private. Published pages are listed publicly in the [RSS feed](#rss-feed) and in `/.well-known/toc.opml`, which gives readers Mardo's previous and next arrows in Bonbon mode. Private pages are in neither, so they have no arrows; `/home` is left out of both too. They do not make linked pages or files public.
-- Remove the line or set `publish: false` to make the page private again.
+- Remove the line or set `published: false` to make the page private again.
 - Without credentials, the response says the page is read-only (`Allow: GET, HEAD, OPTIONS`).
 
 ## Creating pages in Mardo
@@ -115,7 +116,7 @@ Words typed in Mardo's address bar while you are on the site also search your no
 
 ## RSS feed
 
-`https://mardo-r2.<your-subdomain>.workers.dev/feed.xml` is an RSS 2.0 feed anyone can read. It contains only pages with `publish: true`, up to 50, newest first.
+`https://mardo-r2.<your-subdomain>.workers.dev/feed.xml` is an RSS 2.0 feed anyone can read. It contains only pages with `published: true`, up to 50, newest first.
 
 | Feed field | Taken from |
 |---|---|
@@ -124,7 +125,7 @@ Words typed in Mardo's address bar while you are on the site also search your no
 | description | `description:`, else the first paragraph, cut at 300 visible characters |
 
 - The front matter of a published `/home` can also set `language:` (default `en-us`), `copyright:`, `image:`, `bluesky:`, `mastodon:`, `twitter:` and `blogroll:`.
-- A `/home` page with `publish: true` describes the feed: its title (`title:` or first heading) and description (`description:` or first paragraph) become the channel's (the description as plain text, with links reduced to their text), and the channel links to it. It is not listed as an item, or in `toc.opml`.
+- A `/home` page with `published: true` describes the feed: its title (`title:` or first heading) and description (`description:` or first paragraph) become the channel's (the description as plain text, with links reduced to their text), and the channel links to it. It is not listed as an item, or in `toc.opml`.
 - Without a published `/home`, the channel is named by `REALM` and links to the feed itself. The feed always includes `<atom:link rel="self">`.
 - Each item also has `<source:markdown>` (namespace `https://source.scripting.com/`) with the whole page as stored, **including all front matter**, so that readers such as Mardo can expand `{{page.key}}` macros. Don't put private notes in the front matter of a published page.
 - Item descriptions turn links, images, `**bold**`, `*italics*` and inline code into HTML. Other markdown appears as typed.
@@ -164,7 +165,7 @@ Because the feed and `toc.opml` are public, a request does not scan your pages. 
 
 On a deployed Worker:
 
-- A page with `publish: true` can be read without signing in, and can still be edited and saved.
+- A page with `published: true` can be read without signing in, and can still be edited and saved.
 - Saving an out-of-date copy is refused with `412`, so the newer version is not overwritten.
 - Creating a page with **New page here** works, and so does deleting a page.
 - Mardo shows the RSS feed using each item's `<source:markdown>`.

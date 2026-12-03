@@ -332,5 +332,16 @@ for (const expected of [
 assert.match(channelPart, /<lastBuildDate>/);
 assert.doesNotMatch(channelPart, /blogroll|javascript/);
 
+// 30. "published:" is the field; "publish:" still works when it is absent
+const readable = async (front) => {
+  await put("/field", `---\n${front}\n---\nHi\n`);
+  return (await mf.dispatchFetch("http://localhost/field")).status === 200;
+};
+assert.equal(await readable("published: true"), true);
+assert.equal(await readable("publish: true"), true);
+assert.equal(await readable("published: false\npublish: true"), false);
+assert.equal(await readable("published: true\npublish: false"), true);
+assert.equal(await readable("title: Private"), false);
+
 await mf.dispose();
 console.log("All smoke tests passed");

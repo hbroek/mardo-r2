@@ -11,7 +11,7 @@
 //   GET /.well-known/search?q=    -> markdown list of matching pages
 //   GET /.well-known/navigator.md -> every folder and page, as a markdown bookmark list
 //   GET /feed.xml           -> RSS 2.0 feed of published pages (no token needed)
-// Everything else needs the token, except reading pages with "publish: true" in their front matter.
+// Everything else needs the token, except reading pages with "published: true" in their front matter.
 //   GET /.well-known/toc.opml -> OPML outline of published pages, newest first (no token needed)
 //
 // Doc URL /notes/todo  <->  R2 key "notes/todo.md"
@@ -68,7 +68,7 @@ async function handle(request, env, ctx) {
   }
 
   if (!authed && (isWrite || !publicRead)) {
-    // Pages marked "publish: true" can be read by anyone.
+    // Pages marked "published: true" can be read by anyone.
     if (method === "GET" || method === "HEAD") {
       const published = await getPublished(request, env, url.pathname, method === "HEAD");
       if (published) return published;
@@ -347,8 +347,9 @@ function field(source, name) {
   return (m && m[1].trim().replace(/^(["'])(.*)\1$/, "$2")) || null;
 }
 
+// "published:" decides; "publish:", its earlier name, counts only when that is absent.
 function isPublished(source) {
-  return field(source, "publish")?.toLowerCase() === "true";
+  return (field(source, "published") ?? field(source, "publish"))?.toLowerCase() === "true";
 }
 
 // Name for a new page: front-matter slug, then title, then the first heading.
