@@ -123,6 +123,8 @@ Words typed in Mardo's address bar while you are on the site also search your no
 | title | `title:`, else the first `# heading`. Left out if the page has neither |
 | date | `pubDate:` (such as `Fri, 13 Nov 2026 15:47:54 GMT`), else `date:` (the creation date, such as `2026-11-30`), else when the page was last saved |
 | description | `description:`, else the first paragraph, cut at 300 visible characters |
+| category | one for each of `tags:`, written `a, b` or `[a, b]` (not as a `- item` list) |
+| link | `canonical_url:` (a full `http` or `https` address, for a post that first appeared elsewhere), else the page. `guid` and `toc.opml` always use the page |
 
 - The front matter of a published `/home` can also set `language:` (default `en-us`), `copyright:`, `image:`, `bluesky:`, `mastodon:`, `twitter:` and `blogroll:`.
 - A `/home` page with `published: true` describes the feed: its title (`title:` or first heading) and description (`description:` or first paragraph) become the channel's (the description as plain text, with links reduced to their text), and the channel links to it. It is not listed as an item, or in `toc.opml`.

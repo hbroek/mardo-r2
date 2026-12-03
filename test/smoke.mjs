@@ -343,5 +343,23 @@ assert.equal(await readable("published: false\npublish: true"), false);
 assert.equal(await readable("published: true\npublish: false"), true);
 assert.equal(await readable("title: Private"), false);
 
+// 31. tags become categories; canonical_url replaces the item link, not the guid
+const crossItem = async (front) => {
+  await put("/cross", `---\npublished: true\npubDate: Sat, 14 Nov 2099 00:00:00 GMT\n${front}\n---\nHi\n`);
+  const feed = await (await f("/feed.xml")).text();
+  return feed.split("<item>")[1].split("<source:markdown>")[0];
+};
+let item = await crossItem("tags: Tech,web & more, ,Tech\ncanonical_url: https://blog.example/a?b=1&c=2");
+assert.deepEqual([...item.matchAll(/<category>(.*?)<\/category>/g)].map((m) => m[1]), ["Tech", "web &amp; more"]);
+assert.match(item, /<link>https:\/\/blog\.example\/a\?b=1&amp;c=2<\/link>/);
+assert.match(item, /<guid>http:\/\/localhost\/cross<\/guid>/);
+assert.match(await (await f("/.well-known/toc.opml")).text(), /url="http:\/\/localhost\/cross"/);
+item = await crossItem('tags: ["one", \'two words\']\ncanonical_url: javascript:alert(1)');
+assert.deepEqual([...item.matchAll(/<category>(.*?)<\/category>/g)].map((m) => m[1]), ["one", "two words"]);
+assert.match(item, /<link>http:\/\/localhost\/cross<\/link>/);
+item = await crossItem("canonical_url: /relative");
+assert.doesNotMatch(item, /<category>/);
+assert.match(item, /<link>http:\/\/localhost\/cross<\/link>/);
+
 await mf.dispose();
 console.log("All smoke tests passed");

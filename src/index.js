@@ -536,6 +536,8 @@ async function buildFeed(env, requestUrl) {
         path,
         title: expandMacros(pageTitle(body) || "", body), // optional, as in RSS 2.0
         link: new URL(encodePath(path), url).toString(),
+        canonical: canonicalUrl(body),
+        tags: tagList(body),
         date: publishedDate(body, o.uploaded),
         summary: summaryHtml(body, new URL(encodePath(path), url)),
         // Front matter included: readers such as Mardo expand {{page.key}} macros from it.
@@ -554,9 +556,9 @@ async function buildFeed(env, requestUrl) {
       (p) => `    <item>
 ${p.title ? `      <title>${xmlEscape(p.title)}</title>\n` : ""}      <description>${xmlEscape(p.summary)}</description>
       <pubDate>${p.date.toUTCString()}</pubDate>
-      <link>${xmlEscape(p.link)}</link>
+      <link>${xmlEscape(p.canonical || p.link)}</link>
       <guid>${xmlEscape(p.link)}</guid>
-      <source:markdown>${xmlEscape(p.markdown)}</source:markdown>
+${p.tags.map((t) => `      <category>${xmlEscape(t)}</category>\n`).join("")}      <source:markdown>${xmlEscape(p.markdown)}</source:markdown>
     </item>
 `,
     )
@@ -610,6 +612,26 @@ ${extras.filter(Boolean).map((line) => `    ${line}\n`).join("")}${items}  </cha
 </rss>
 `;
   return { feed: xml, toc: tocOpml(env, url, entries) };
+}
+
+// "tags: a, b" or "tags: [a, b]" become the item's categories.
+function tagList(source) {
+  const tags = (field(source, "tags") || "")
+    .replace(/^\[|\]$/g, "")
+    .split(",")
+    .map((t) => t.trim().replace(/^["']+|["']+$/g, "").trim());
+  return [...new Set(tags.filter(Boolean))];
+}
+
+// "canonical_url:", where a post first appeared; only a full web address counts.
+function canonicalUrl(source) {
+  const value = field(source, "canonical_url");
+  if (!value || !/^https?:\/\//i.test(value)) return null;
+  try {
+    return new URL(value).toString();
+  } catch {
+    return null;
+  }
 }
 
 // When a page counts as published: pubDate, else date (when it was created), else its last save.
